@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LINE URL デフォルトブラウザ用に変換</title>
+    <style>
+        :root {
+            --primary-color: #00b900;
+            --primary-hover: #009900;
+            --bg-color: #f0f2f5;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        .description {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 20px;
+            background: #eef9ee;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 15px;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(0,185,0,0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button:active { transform: scale(0.98); }
+
+        .btn-convert { background-color: var(--primary-color); color: white; }
+        .btn-clear { background-color: #eee; color: #666; flex: 0.4; }
+
+        .output-section {
+            display: none;
+            border-top: 2px dashed #eee;
+            padding-top: 20px;
+            margin-top: 10px;
+        }
+
+        .btn-copy {
+            background-color: #333;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>LINE URL 変換</h1>
+    
+    <div class="description">
+        文章内のURLを「常に外部ブラウザで開く」形式に自動変換します。
+    </div>
+
+    <label for="input">元の文章</label>
+    <textarea id="input" placeholder="LINEに貼る前の文章やZoom招待やURLをペースト..."></textarea>
+    
+    <div class="button-group">
+        <button class="btn-clear" onclick="clearAll()">クリア</button>
+        <button class="btn-convert" onclick="convert()">変換する</button>
+    </div>
+
+    <div id="outputSection" class="output-section">
+        <label for="output">変換後（そのままコピー可）</label>
+        <textarea id="output" readonly></textarea>
+        <button class="btn-copy" onclick="copyToClipboard()">コピーして完了</button>
+    </div>
+</div>
+
+<div id="toast" class="toast">コピーしました！</div>
+
+<script>
+    function convert() {
+        const input = document.getElementById('input').value;
+        if (!input.trim()) return;
+
+        // URL抽出の正規表現（文中のURLにマッチさせる）
+        const urlRegex = /(https?:\/\/[\w\/:%#\$&\?\(\)~\.=\+\-]+)/g;
+        
+        const result = input.replace(urlRegex, function(url) {
+            // 末尾に不要な記号が含まれる場合の簡易クリーンアップ（全角スペースなど）
+            let cleanUrl = url.trim();
+            if (cleanUrl.includes('openExternalBrowser=1')) return cleanUrl;
+            
+            const separator = cleanUrl.includes('?') ? '&' : '?';
+            return cleanUrl + separator + 'openExternalBrowser=1';
+        });
+
+        document.getElementById('output').value = result;
+        document.getElementById('outputSection').style.display = 'block';
+        
+        // 変換後に自動でスクロール
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function clearAll() {
+        document.getElementById('input').value = '';
+        document.getElementById('output').value = '';
+        document.getElementById('outputSection').style.display = 'none';
+    }
+
+    function copyToClipboard() {
+        const output = document.getElementById('output');
+        output.select();
+        output.setSelectionRange(0, 99999); // iOS対策
+        
+        navigator.clipboard.writeText(output.value).then(() => {
+            const toast = document.getElementById('toast');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 2000);
+        });
+    }
+</script>
+
+</body>
+</html>
